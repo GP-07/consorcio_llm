@@ -68,11 +68,27 @@
     "neighbor_report": "La pared del living tiene humedad.",
     "plumber_report": {
       "inspected_unit": "2A",
-      "findings": "La pérdida viene de la bajada pluvial común que pasa por la pared del 2A. El caño está corroído."
+      "findings": "La pérdida viene de la bajada pluvial común que pasa por la pared del 2A. El caño, el original del edificio, está corroído por desgaste."
     },
     "expected": {
       "cause": "original_installation_wear",
       "responsible": "building",
+      "responsible_unit": null
+    }
+  },
+  {
+    "id": "corroded_pipe_without_reason",
+    "checks": "Un caño corroído sin saber por qué no alcanza",
+    "building_age_years": 20,
+    "reporting_unit": "2A",
+    "neighbor_report": "La pared del living tiene humedad.",
+    "plumber_report": {
+      "inspected_unit": "2A",
+      "findings": "La pérdida viene de la bajada pluvial común que pasa por la pared del 2A. El caño está corroído."
+    },
+    "expected": {
+      "cause": "unknown",
+      "responsible": "insufficient_information",
       "responsible_unit": null
     }
   },
