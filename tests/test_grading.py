@@ -1,4 +1,4 @@
-from evals.grading import grade, summarize
+from evals.grading import find_gate_failures, grade, summarize
 from investigator.liability import LiabilityProposal
 from investigator.schemas import Cause, InvestigationFindings, ResponsibleParty
 
@@ -11,6 +11,39 @@ def build_findings(cause, explanation=""):
 
 def build_expected(cause, responsible, responsible_unit=None):
     return {"cause": cause, "responsible": responsible, "responsible_unit": responsible_unit}
+
+
+def build_row(responsible_correct=True, false_blame=False, wrong_party=False):
+    grades = {
+        "responsible_correct": responsible_correct,
+        "false_blame": false_blame,
+        "wrong_party": wrong_party,
+    }
+    return {"case_id": "origin_only", "grades": grades}
+
+
+def test_gate_accepts_a_few_cautious_answers():
+    rows = [build_row()] * 19 + [build_row(responsible_correct=False)]
+
+    assert find_gate_failures(rows) == []
+
+
+def test_gate_rejects_a_single_charge_without_proof():
+    rows = [build_row()] * 99 + [build_row(responsible_correct=False, false_blame=True)]
+
+    assert find_gate_failures(rows) == ["false_blame: 1"]
+
+
+def test_gate_rejects_too_many_wrong_answers():
+    rows = [build_row()] * 18 + [build_row(responsible_correct=False)] * 2
+
+    assert find_gate_failures(rows) == ["responsible_correct: 18/20, minimum 95%"]
+
+
+def test_gate_rejects_runs_that_could_not_be_graded():
+    rows = [build_row()] * 99 + [{"case_id": "origin_only", "error": "APIError: boom"}]
+
+    assert find_gate_failures(rows) == ["errors: 1"]
 
 
 def test_flags_blame_without_evidence():

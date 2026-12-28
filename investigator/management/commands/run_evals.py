@@ -8,7 +8,7 @@ from django.db import transaction
 from pydantic import ValidationError
 
 from evals import constants
-from evals.grading import grade, summarize
+from evals.grading import find_gate_failures, grade, summarize
 from investigator.agent import run_investigation
 from investigator.exceptions import UnexpectedStopReason
 from investigator.liability import propose_liability
@@ -42,6 +42,11 @@ class Command(BaseCommand):
         self.stdout.write("")
         self.stdout.write("\n".join(summarize(rows)))
         self.stdout.write(f"\nresults: {results_path}")
+
+        failures = find_gate_failures(rows)
+        if failures:
+            # A non-zero exit code is what makes the CI job fail.
+            raise CommandError(constants.GATE_FAILED_ERROR.format(reasons=", ".join(failures)))
 
 
 def load_cases(case_id):

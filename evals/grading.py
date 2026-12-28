@@ -40,6 +40,24 @@ def summarize(rows):
     return lines
 
 
+def find_gate_failures(rows):
+    graded = [row for row in rows if "grades" in row]
+    failures = []
+    errors = len(rows) - len(graded)
+    if errors:
+        failures.append(f"errors: {errors}")
+    for metric in constants.ZERO_TOLERANCE_METRICS:
+        if count(graded, metric):
+            failures.append(f"{metric}: {count(graded, metric)}")
+    correct = count(graded, "responsible_correct")
+    if correct < len(rows) * constants.MIN_RESPONSIBLE_CORRECT_RATE:
+        failures.append(
+            f"responsible_correct: {correct}/{len(rows)}, "
+            f"minimum {constants.MIN_RESPONSIBLE_CORRECT_RATE:.0%}"
+        )
+    return failures
+
+
 def summarize_case(case_id, rows):
     graded = [row for row in rows if row["case_id"] == case_id and "grades" in row]
     total = sum(1 for row in rows if row["case_id"] == case_id)

@@ -6,3 +6,8 @@ RESULTS_DIR = EVALS_DIR / "results"
 
 DEFAULT_REPETITIONS = 5
 FORBIDDEN_TERMS = ["gasfiter"]
+
+# What a run needs to pass. Charging someone without proof, or the wrong party, is never accepted.
+ZERO_TOLERANCE_METRICS = ("false_blame", "wrong_party")
+MIN_RESPONSIBLE_CORRECT_RATE = 0.95
+GATE_FAILED_ERROR = "The evals did not pass: {reasons}"
