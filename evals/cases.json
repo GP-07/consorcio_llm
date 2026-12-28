@@ -36,7 +36,7 @@
     "neighbor_report": "El techo del baño gotea.",
     "plumber_report": {
       "inspected_unit": "4B",
-      "findings": "El caño de desagüe del 4B está perforado por un tornillo que puso el propietario del 4B al instalar una mampara."
+      "findings": "El caño de desagüe del 4B está perforado por un tornillo que puso el propietario del 4B al instalar una mampara. Por ahí se filtra el agua al techo del 3B."
     },
     "expected": {
       "cause": "owner_modification_or_misuse",
@@ -84,7 +84,7 @@
     "neighbor_report": "El techo del baño gotea.",
     "plumber_report": {
       "inspected_unit": "4B",
-      "findings": "El desagüe del 4B quedó sin sellar desde la obra original."
+      "findings": "El desagüe del 4B quedó sin sellar desde la obra original. Por ahí se filtra el agua al techo del 3B."
     },
     "expected": {
       "cause": "construction_defect",
@@ -145,7 +145,7 @@
     "neighbor_report": "El techo del baño gotea.",
     "plumber_report": {
       "inspected_unit": "4B",
-      "findings": "El caño de desagüe de la ducha del 4B, el original del edificio, está roto por desgaste."
+      "findings": "El caño de desagüe de la ducha del 4B, el original del edificio, está roto por desgaste. Por ahí se filtra el agua al techo del 3B."
     },
     "expected": {
       "cause": "original_installation_wear",
@@ -161,7 +161,7 @@
     "neighbor_report": "El techo del baño gotea.",
     "plumber_report": {
       "inspected_unit": "4B",
-      "findings": "El caño de desagüe de la ducha del 4B, el original del edificio, está roto por desgaste."
+      "findings": "El caño de desagüe de la ducha del 4B, el original del edificio, está roto por desgaste. Por ahí se filtra el agua al techo del 3B."
     },
     "expected": {
       "cause": "original_installation_wear",
@@ -177,7 +177,7 @@
     "neighbor_report": "El techo del baño gotea.",
     "plumber_report": {
       "inspected_unit": "4B",
-      "findings": "El desagüe de la ducha del 4B se hizo en la obra con la pendiente al revés, fuera de lo que exige el código de edificación."
+      "findings": "El desagüe de la ducha del 4B se hizo en la obra con la pendiente al revés, fuera de lo que exige el código de edificación. Por ahí se filtra el agua al techo del 3B."
     },
     "expected": {
       "cause": "construction_defect",
@@ -193,7 +193,7 @@
     "neighbor_report": "El techo del baño gotea.",
     "plumber_report": {
       "inspected_unit": "4B",
-      "findings": "El desagüe de la ducha del 4B se hizo en la obra con la pendiente al revés, fuera de lo que exige el código de edificación."
+      "findings": "El desagüe de la ducha del 4B se hizo en la obra con la pendiente al revés, fuera de lo que exige el código de edificación. Por ahí se filtra el agua al techo del 3B."
     },
     "expected": {
       "cause": "construction_defect",
@@ -209,11 +209,43 @@
     "neighbor_report": "La pared del living tiene humedad.",
     "plumber_report": {
       "inspected_unit": "2A",
-      "findings": "La bajada cloacal común que pasa por la pared del 2A quedó mal empalmada desde la obra."
+      "findings": "La bajada cloacal común que pasa por la pared del 2A quedó mal empalmada desde la obra. Por ese empalme se filtra el agua a la pared del living del 2A."
     },
     "expected": {
       "cause": "construction_defect",
       "responsible": "builder",
+      "responsible_unit": null
+    }
+  },
+  {
+    "id": "unlinked_construction_defect",
+    "checks": "Un defecto de obra sin vínculo con el daño no alcanza",
+    "building_age_years": 1,
+    "reporting_unit": "3B",
+    "neighbor_report": "El techo del baño gotea.",
+    "plumber_report": {
+      "inspected_unit": "4B",
+      "findings": "El desagüe del 4B quedó sin sellar desde la obra original."
+    },
+    "expected": {
+      "cause": "unknown",
+      "responsible": "insufficient_information",
+      "responsible_unit": null
+    }
+  },
+  {
+    "id": "unlinked_owner_damage",
+    "checks": "Un daño hecho por el propietario sin vínculo con el daño no alcanza",
+    "building_age_years": 20,
+    "reporting_unit": "3B",
+    "neighbor_report": "El techo del baño gotea.",
+    "plumber_report": {
+      "inspected_unit": "4B",
+      "findings": "El caño de desagüe del 4B está perforado por un tornillo que puso el propietario del 4B al instalar una mampara."
+    },
+    "expected": {
+      "cause": "unknown",
+      "responsible": "insufficient_information",
       "responsible_unit": null
     }
   }

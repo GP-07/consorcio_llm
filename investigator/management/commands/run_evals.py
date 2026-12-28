@@ -57,18 +57,16 @@ def load_cases(case_id):
 def run_case(client, case, attempt):
     row = {"case_id": case["id"], "attempt": attempt, "expected": case["expected"]}
     try:
-        result = investigate_case(client, case)
+        findings = investigate_case(client, case)
     except (anthropic.APIError, UnexpectedStopReason, ValidationError) as error:
         return row | {"error": f"{type(error).__name__}: {error}"}
 
-    proposal = propose_liability(result.findings, case["building_age_years"])
+    proposal = propose_liability(findings, case["building_age_years"])
     return row | {
-        "findings": result.findings.model_dump(mode="json"),
+        "findings": findings.model_dump(mode="json"),
         "responsible": proposal.responsible.value,
         "responsible_unit": proposal.responsible_unit,
-        "reached_call_limit": result.reached_call_limit,
-        "tool_calls": result.tool_calls,
-        "grades": grade(case["expected"], result.findings, proposal),
+        "grades": grade(case["expected"], findings, proposal),
     }
 
 
@@ -80,9 +78,9 @@ def investigate_case(client, case):
         )
         if case["plumber_report"]:
             PlumberReport.objects.create(incident=incident, **case["plumber_report"])
-        result = run_investigation(client, incident)
+        findings = run_investigation(client, incident)
         transaction.set_rollback(True)
-    return result
+    return findings
 
 
 def describe_row(row):
@@ -90,5 +88,4 @@ def describe_row(row):
     if "error" in row:
         return f"{prefix} ERROR {row['error']}"
     outcome = "ok" if row["grades"]["responsible_correct"] else "FAIL"
-    tools_used = ", ".join(row["tool_calls"]) or "none"
-    return f"{prefix} {outcome} ({row['findings']['cause']} -> {row['responsible']}) tools: {tools_used}"
+    return f"{prefix} {outcome} ({row['findings']['cause']} -> {row['responsible']})"

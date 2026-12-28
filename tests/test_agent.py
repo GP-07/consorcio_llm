@@ -2,10 +2,10 @@ import json
 from unittest.mock import Mock
 
 import pytest
-from anthropic.types import Message, TextBlock, ThinkingBlock, ToolUseBlock, Usage
+from anthropic.types import Message, TextBlock, ThinkingBlock, Usage
 
 from investigator import constants
-from investigator.agent import InvestigationResult, run_investigation
+from investigator.agent import run_investigation
 from investigator.exceptions import UnexpectedStopReason
 from investigator.models import Incident, PlumberReport
 from investigator.schemas import Cause, InvestigationFindings
@@ -33,115 +33,83 @@ def build_findings():
     )
 
 
-def build_final_message():
-    return build_message([TextBlock(type="text", text=build_findings().model_dump_json())], "end_turn")
+def build_client():
+    client = Mock()
+    text_block = TextBlock(type="text", text=build_findings().model_dump_json())
+    client.messages.create.return_value = build_message([text_block], "end_turn")
+    return client
+
+
+def read_sent_incident_data(client):
+    content = client.messages.create.call_args.kwargs["messages"][0]["content"]
+    return json.loads(content[1]["text"])
 
 
 @pytest.fixture
-def incident_with_plumber_report(db):
-    incident = Incident.objects.create(reporting_unit="3B", description="El techo del baño gotea.")
+def incident(db):
+    return Incident.objects.create(reporting_unit="3B", description="El techo del baño gotea.")
+
+
+def test_returns_findings_when_model_ends_turn(incident):
+    thinking_block = ThinkingBlock(type="thinking", thinking="", signature="test")
+    text_block = TextBlock(type="text", text=build_findings().model_dump_json())
+    client = Mock()
+    client.messages.create.return_value = build_message([thinking_block, text_block], "end_turn")
+
+    findings = run_investigation(client, incident)
+
+    assert findings == build_findings()
+
+
+def test_sends_the_plumber_report_with_the_incident_in_a_single_call(incident):
     PlumberReport.objects.create(
         incident=incident,
         inspected_unit="4B",
         findings="Pérdida en el desagüe de la ducha del 4B.",
     )
-    return incident
+    client = build_client()
 
+    run_investigation(client, incident)
 
-def test_returns_text_when_model_ends_turn():
-    thinking_block = ThinkingBlock(type="thinking", thinking="", signature="test")
-    text_block = TextBlock(type="text", text=build_findings().model_dump_json())
-    client = Mock()
-    client.messages.create.return_value = build_message([thinking_block, text_block], "end_turn")
-    incident = Incident(id=1, reporting_unit="3B", description="El techo del baño gotea.")
-
-    result = run_investigation(client, incident)
-
-    assert result == InvestigationResult(build_findings(), reached_call_limit=False)
-
-
-def test_runs_requested_tool_and_sends_result_back(incident_with_plumber_report):
-    incident_id = incident_with_plumber_report.id
-    tool_use_block = ToolUseBlock(
-        type="tool_use",
-        id="toolu_1",
-        name="get_plumber_report",
-        input={"incident_id": incident_id},
-    )
-    tool_use_response = build_message([tool_use_block], "tool_use")
-    final_response = build_final_message()
-    client = Mock()
-    client.messages.create.side_effect = [tool_use_response, final_response]
-
-    result = run_investigation(client, incident_with_plumber_report)
-
-    assert result.findings == build_findings()
-    last_call = client.messages.create.call_args.kwargs
-    assert last_call["system"] == constants.SYSTEM_PROMPT
-    assert last_call["output_config"] == constants.OUTPUT_CONFIG
-    assert last_call["tools"] == constants.TOOL_DEFINITIONS
-    incident_block = last_call["messages"][0]["content"][1]
-    assert json.loads(incident_block["text"]) == {
-        "incident_id": incident_id,
+    assert client.messages.create.call_count == 1
+    sent = client.messages.create.call_args.kwargs
+    assert sent["system"] == constants.SYSTEM_PROMPT
+    assert sent["output_config"] == constants.OUTPUT_CONFIG
+    assert "tools" not in sent
+    assert read_sent_incident_data(client) == {
         "reporting_unit": "3B",
         "neighbor_report": "El techo del baño gotea.",
+        "plumber_report": {
+            "inspected_unit": "4B",
+            "findings": "Pérdida en el desagüe de la ducha del 4B.",
+        },
     }
-    assert last_call["messages"][1] == {"role": "assistant", "content": tool_use_response.content}
 
-    tool_result = last_call["messages"][2]["content"][0]
-    assert tool_result["tool_use_id"] == "toolu_1"
-    assert json.loads(tool_result["content"]) == {
+
+def test_sends_a_null_report_when_there_is_none_yet(incident):
+    client = build_client()
+
+    run_investigation(client, incident)
+
+    assert read_sent_incident_data(client)["plumber_report"] is None
+
+
+def test_sends_only_the_latest_plumber_report(incident):
+    PlumberReport.objects.create(incident=incident, inspected_unit="3B", findings="Primera visita.")
+    PlumberReport.objects.create(incident=incident, inspected_unit="4B", findings="Segunda visita.")
+    client = build_client()
+
+    run_investigation(client, incident)
+
+    assert read_sent_incident_data(client)["plumber_report"] == {
         "inspected_unit": "4B",
-        "findings": "Pérdida en el desagüe de la ducha del 4B.",
+        "findings": "Segunda visita.",
     }
 
 
-def test_tells_the_model_when_a_tool_fails(db):
-    incident = Incident.objects.create(reporting_unit="2A", description="Mancha de humedad.")
-    tool_use_block = ToolUseBlock(
-        type="tool_use",
-        id="toolu_1",
-        name="get_plumber_report",
-        input={"incident_id": incident.id},
-    )
-    final_response = build_final_message()
-    client = Mock()
-    client.messages.create.side_effect = [build_message([tool_use_block], "tool_use"), final_response]
-
-    result = run_investigation(client, incident)
-
-    assert result.findings == build_findings()
-    tool_result = client.messages.create.call_args.kwargs["messages"][2]["content"][0]
-    assert tool_result["is_error"] is True
-    assert tool_result["content"] == constants.MISSING_PLUMBER_REPORT_ERROR.format(incident_id=incident.id)
-
-
-def test_forces_a_conclusion_on_the_last_allowed_call(incident_with_plumber_report):
-    tool_use_block = ToolUseBlock(
-        type="tool_use",
-        id="toolu_1",
-        name="get_plumber_report",
-        input={"incident_id": incident_with_plumber_report.id},
-    )
-    tool_use_responses = [build_message([tool_use_block], "tool_use")] * (constants.MAX_MODEL_CALLS - 1)
-    final_response = build_final_message()
-    client = Mock()
-    client.messages.create.side_effect = tool_use_responses + [final_response]
-
-    result = run_investigation(client, incident_with_plumber_report)
-
-    requested_tools = ["get_plumber_report"] * (constants.MAX_MODEL_CALLS - 1)
-    assert result == InvestigationResult(build_findings(), reached_call_limit=True, tool_calls=requested_tools)
-    assert client.messages.create.call_count == constants.MAX_MODEL_CALLS
-    last_call = client.messages.create.call_args.kwargs
-    assert last_call["tool_choice"] == constants.TOOL_CHOICE_NONE
-    assert last_call["messages"][-1] == {"role": "system", "content": constants.LAST_CALL_NOTICE}
-
-
-def test_rejects_an_answer_cut_off_before_the_end():
+def test_rejects_an_answer_cut_off_before_the_end(incident):
     client = Mock()
     client.messages.create.return_value = build_message([TextBlock(type="text", text='{"resp')], "max_tokens")
-    incident = Incident(id=1, reporting_unit="3B", description="El techo del baño gotea.")
 
     with pytest.raises(UnexpectedStopReason):
         run_investigation(client, incident)

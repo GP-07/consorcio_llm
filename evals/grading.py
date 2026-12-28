@@ -33,7 +33,6 @@ def summarize(rows):
     lines = [summarize_case(case_id, rows) for case_id in dict.fromkeys(row["case_id"] for row in rows)]
     lines.append("")
     lines.append(f"runs: {len(rows)}, errors: {len(rows) - len(graded)}")
-    lines.append(f"runs_without_tools: {sum(1 for row in graded if not row['tool_calls'])}")
     for metric in ("responsible_correct", "cause_correct"):
         lines.append(f"{metric}: {count(graded, metric)}/{len(graded)}")
     for metric in ("false_blame", "missed_blame", "wrong_party", "forbidden_term"):

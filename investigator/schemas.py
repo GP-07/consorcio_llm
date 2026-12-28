@@ -22,7 +22,7 @@ class InvestigationFindings(BaseModel):
 
     cause: Cause = Field(
         description=(
-            "What made it fail, according to the facts returned by the tools. "
+            "What caused the damage the neighbor reported, according to the plumber report. "
             "owner_modification_or_misuse: something a unit owner added, changed or misused. "
             "original_installation_wear: an original pipe or installation, shared or inside a unit, "
             "failed from use over time, with nothing badly done. "
@@ -40,8 +40,8 @@ class InvestigationFindings(BaseModel):
     explanation: str = Field(description="Two or three sentences for the administrator about the cause.")
     evidence: list[str] = Field(
         description=(
-            "Facts returned by the tools about the incident, even when they do not establish "
-            "the cause. Empty only if the tools returned no facts."
+            "Facts from the plumber report about the incident, even when they do not establish "
+            "the cause. Empty only if there is no plumber report."
         )
     )
     missing_information: list[str] = Field(
