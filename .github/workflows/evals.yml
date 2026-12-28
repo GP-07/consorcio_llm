@@ -62,10 +62,10 @@ jobs:
       # These four values identify what to connect to. None of them is a secret.
       - name: Run evals
         env:
-          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
-          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
-          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
-          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          ANTHROPIC_FEDERATION_RULE_ID: fdrl_01RRBAFtSJVT2kiX6jyUsf9S
+          ANTHROPIC_ORGANIZATION_ID: a71a2b22-01bb-81b8-8000-04b70abfd75d
+          ANTHROPIC_SERVICE_ACCOUNT_ID: svac_011ptW2mM85ZDh6Rj5GMTYAZ
+          ANTHROPIC_WORKSPACE_ID: wrkspc_01NkG3sCohXcFpyreakyLqwE
           ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/identity-token
         # GitHub's identity lasts about 5 minutes and can be exchanged only once,
         # so a new one is written while the evals run.
