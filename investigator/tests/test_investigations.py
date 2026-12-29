@@ -5,7 +5,7 @@ from anthropic.types import TextBlock
 from django.utils import timezone
 
 from ai.investigator import constants, prompt
-from ai.investigator.exceptions import UnexpectedStopReason
+from ai.shared.exceptions import UnexpectedStopReason
 from ai.investigator.tests.fakes import build_client, build_message, read_sent_findings, read_sent_incident_data
 from ai.models import LlmCall
 from investigator import constants as investigator_constants

@@ -6,7 +6,7 @@ It reads nothing from the database: it gets the incident as data and returns fin
 import json
 
 from ai.investigator import constants, prompt
-from ai.investigator.exceptions import UnexpectedStopReason
+from ai.shared.exceptions import UnexpectedStopReason
 from ai.investigator.schema import InvestigationFindings
 from ai.models import LlmCall
 from ai.shared.llm import create_message

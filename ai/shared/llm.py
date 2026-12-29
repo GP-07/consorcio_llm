@@ -16,8 +16,10 @@ collected_calls: ContextVar[list | None] = ContextVar("collected_calls", default
 
 
 def create_message(client, component: LlmCall.Component, incident_id: int | None = None, **request):
+    # Beta features, such as fallbacks, live behind another door of the SDK.
+    messages = client.beta.messages if "betas" in request else client.messages
     started = time.perf_counter()
-    response = client.messages.create(**request)
+    response = messages.create(**request)
     latency_ms = round((time.perf_counter() - started) * 1000)
     call = build_call(component, incident_id, response, latency_ms)
     logger.info(

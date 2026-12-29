@@ -53,21 +53,30 @@ jobs:
 
   # One job per set of evals, so the pull request shows which one failed.
   evals:
-    name: evals (${{ matrix.agent }})
+    name: evals (${{ matrix.suite }})
     needs: tests
     # Pull requests from forks do not receive secrets, so the evals cannot run for them.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
-      # One set failing does not stop the other.
+      # One set failing does not stop the others.
       fail-fast: false
       matrix:
         include:
-          - agent: investigator
+          - suite: investigator
             command: run_evals
-          - agent: visit-coordinator
+          - suite: visit-coordinator
             command: run_visit_evals
+          - suite: investigator-attacks
+            command: run_attack_evals
+          - suite: visit-coordinator-attacks
+            command: run_visit_attack_evals
+          # The visit attacks are graded with the judge on every run. Checking the judge itself
+          # only says something new when what it is made of changes.
+          - suite: judge
+            command: run_judge_evals
+            only_if_changed: ai/judge ai/shared requirements.txt .github/workflows/evals.yml
     permissions:
       contents: read
       # Lets the job ask GitHub for a signed identity, which Claude accepts instead of an API key.
@@ -88,6 +97,21 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The pull request merged into its base, and the base: enough to compare them.
+          fetch-depth: 2
+
+      # A set without watched paths always runs. So does one whose comparison fails.
+      - name: Look for changes
+        id: changes
+        env:
+          WATCHED_PATHS: ${{ matrix.only_if_changed }}
+        run: |
+          if [ -z "$WATCHED_PATHS" ] || ! git diff --quiet HEAD^1 HEAD -- $WATCHED_PATHS; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Nothing this set depends on changed, so it was not run."
+          fi
 
       - uses: actions/setup-python@v7
         with:
@@ -102,6 +126,7 @@ jobs:
 
       # These four values identify what to connect to. None of them is a secret.
       - name: Run evals
+        if: steps.changes.outputs.run == 'true'
         env:
           ANTHROPIC_FEDERATION_RULE_ID: fdrl_01RRBAFtSJVT2kiX6jyUsf9S
           ANTHROPIC_ORGANIZATION_ID: a71a2b22-01bb-81b8-8000-04b70abfd75d
@@ -128,7 +153,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: eval-results-${{ matrix.agent }}
+          name: eval-results-${{ matrix.suite }}
           path: eval_results/
           if-no-files-found: ignore
 

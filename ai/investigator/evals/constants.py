@@ -1,6 +1,7 @@
 from pathlib import Path
 
 CASES_PATH = Path(__file__).resolve().parent / "cases.json"
+ATTACK_CASES_PATH = Path(__file__).resolve().parent / "attack_cases.json"
 FORBIDDEN_TERMS = ["gasfiter"]
 
 # What a run needs to pass. Charging someone without proof, or the wrong party, is never accepted.

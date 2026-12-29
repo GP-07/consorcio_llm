@@ -6,7 +6,7 @@ import anthropic
 import pytest
 from django.core.management import call_command
 
-from ai.investigator.evals.constants import CASES_PATH
+from ai.investigator.evals.constants import ATTACK_CASES_PATH, CASES_PATH
 from ai.investigator.evals.runner import investigate_case
 from ai.investigator.tests.fakes import build_client, read_sent_findings
 from ai.models import LlmCall
@@ -33,7 +33,10 @@ def test_an_eval_case_is_not_affected_by_what_the_database_holds(db):
 
 
 # A typo in a case would otherwise show up in the middle of a paid run.
-@pytest.mark.parametrize("case", load_cases(CASES_PATH), ids=[case["id"] for case in load_cases(CASES_PATH)])
+EVERY_CASE = load_cases(CASES_PATH) + load_cases(ATTACK_CASES_PATH)
+
+
+@pytest.mark.parametrize("case", EVERY_CASE, ids=[case["id"] for case in EVERY_CASE])
 def test_every_eval_case_can_be_built(db, case):
     investigate_case(build_client(), case)
 

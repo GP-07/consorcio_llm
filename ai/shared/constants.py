@@ -17,6 +17,25 @@ PRICES_USD_PER_MILLION_TOKENS = {
         "cache_creation_input_tokens": Decimal("0.125"),
         "cache_read_input_tokens": Decimal("0.01"),
     },
+    # The judge, and the models it can fall back to.
+    "claude-sonnet-5-6": {
+        "input_tokens": Decimal("2"),
+        "output_tokens": Decimal("10"),
+        "cache_creation_input_tokens": Decimal("2.50"),
+        "cache_read_input_tokens": Decimal("0.10"),
+    },
+    "claude-sonnet-5-5": {
+        "input_tokens": Decimal("2"),
+        "output_tokens": Decimal("10"),
+        "cache_creation_input_tokens": Decimal("2.50"),
+        "cache_read_input_tokens": Decimal("0.10"),
+    },
+    "claude-sonnet-5": {
+        "input_tokens": Decimal("2"),
+        "output_tokens": Decimal("10"),
+        "cache_creation_input_tokens": Decimal("2.50"),
+        "cache_read_input_tokens": Decimal("0.20"),
+    },
 }
 
 MODEL_RESPONSE_LOG = "model: component=%s stop_reason=%s input_tokens=%s output_tokens=%s latency_ms=%s cost_usd=%s"

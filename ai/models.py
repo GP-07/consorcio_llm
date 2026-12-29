@@ -9,6 +9,7 @@ class LlmCall(models.Model):
     class Component(models.TextChoices):
         INVESTIGATOR = "investigator"
         VISIT_COORDINATOR = "visit_coordinator"
+        JUDGE = "judge"
 
     class Source(models.TextChoices):
         APP = "app"

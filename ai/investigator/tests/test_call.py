@@ -2,7 +2,7 @@ import pytest
 from anthropic.types import TextBlock, ThinkingBlock
 
 from ai.investigator.call import parse_findings
-from ai.investigator.exceptions import UnexpectedStopReason
+from ai.shared.exceptions import UnexpectedStopReason
 from ai.investigator.schema import Cause, InvestigationFindings
 from ai.investigator.tests.fakes import build_findings, build_message
 

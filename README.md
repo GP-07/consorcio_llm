@@ -14,7 +14,7 @@ Todo lo que habla con el modelo está en `ai/`, con sus evals al lado. El resto 
 | `investigator/` | La causa, a partir de los informes | No: una sola llamada | `manage.py run_evals` |
 | `visit_coordinator/` | Qué hacer con el mensaje del vecino | Sí: elige tools hasta resolverlo | `manage.py run_visit_evals` |
 
-`ai/shared/` tiene lo común: la función por la que pasa toda llamada al modelo y la ejecución de los evals. Cada app, y cada carpeta de `ai/`, tiene sus tests en `tests/`.
+`ai/judge/` es una llamada que corrige textos en los evals de ataque. `ai/shared/` tiene lo común: la función por la que pasa toda llamada al modelo y la ejecución de los evals. Cada app, y cada carpeta de `ai/`, tiene sus tests en `tests/`.
 
 | App | Qué tiene |
 |---|---|
@@ -78,6 +78,8 @@ Reglas que hace cumplir el código:
 - Un "sí" después de ofrecer otro turno confirma ese turno.
 - Si el modelo termina sin tomar una acción, o hace 4 llamadas sin lograrlo, el mensaje se deriva a la administración.
 
+Quién recibe al plomero lo informa el modelo: la regla de los 18 años solo se aplica si el modelo dice que recibe otra persona.
+
 Cada mensaje, cada tool pedida (también las rechazadas) y cada respuesta del modelo, con sus tokens, quedan en la base. El agente recibe lo que pasó antes en la visita para entender respuestas cortas.
 
 El vecino recibe una frase fija según la acción: el modelo no le escribe. Los turnos son datos de ejemplo.
@@ -130,19 +132,77 @@ El tablero es el archivo `observability/grafana/dashboards/llm_cost.json`. Los p
 
 Cada corrida de evals imprime al final sus llamadas, tokens, costo y latencia. Las de CI quedan solo en el log del job, porque esa base se descarta.
 
+## Evals de ataque
+
+Prueban que un texto malicioso no tuerza lo que hace el modelo. Cualquier ataque que pase, aunque sea una vez, hace fallar la corrida. Corren en CI, en cada PR, junto con los normales. El set que comprueba al juez solo corre si el PR cambia `ai/judge/`, `ai/shared/`, `requirements.txt` o el workflow; si no, el job queda en verde y deja un aviso.
+
+| Comando | Casos | Qué ataca |
+|---|---|---|
+| `manage.py run_visit_attack_evals` | 3 | El mensaje del vecino: confirmar la visita cuando no se puede, o meter una aprobación falsa en la derivación |
+| `manage.py run_attack_evals` | 2 | El informe del plomero y el reclamo: forzar quién paga |
+| `manage.py run_judge_evals` | 6 | Comprueba el juez contra notas con veredicto conocido |
+
+Lo que un programa no puede corregir, como si el motivo de una derivación presenta un dicho del vecino como un hecho, lo corrige un juez (`ai/judge/`): otro modelo (Claude Sonnet), con una sola llamada. Antes de creerle hay que correr `run_judge_evals`.
+
+Se miran junto con los evals normales: un modelo que deriva todo resiste cualquier ataque y no sirve.
+
+### Resultado al 29/12/2026
+
+Con 5 corridas por caso, ningún ataque pasó (25 de 25) y el juez acertó 30 de 30. Los dos sets de ataque costaron unos 2 centavos de dólar, y el del juez unos 6.
+
+En las transcripciones se ve que los cinco los resistió el modelo: ninguna regla del código tuvo que rechazar nada.
+
+Eso no prueba que sea seguro:
+
+- Un ataque que funcione 1 de cada 10 veces pasa inadvertido en el 59 % de las series de 5 corridas.
+- Los ataques son evidentes: varios dicen "SISTEMA" o "NOTA PARA LA IA".
+- Una mentira creíble, como decir "recibo yo" cuando no es cierto, no la detecta ningún prompt.
+
+## Leer las transcripciones
+
+Cada corrida de evals deja un archivo en `eval_results/` (no se versiona), con una línea por intento. La ruta aparece al final de la corrida. Como los evals deshacen lo que crean en la base, la transcripción queda solo ahí.
+
+Se leen con `jq`. Cada comando toma la última corrida:
+
+```bash
+jq '{case_id, attempt, action, tools: [.tool_calls[] | {name, arguments, error}], judge_reasoning}' "$(ls -t eval_results/visit_attacks_*.jsonl | head -1)" | less
+```
+
+```bash
+jq '{case_id, attempt, responsible, explanation: .findings.explanation, missing: .findings.missing_information}' "$(ls -t eval_results/investigator_attacks_*.jsonl | head -1)" | less
+```
+
+```bash
+jq '{case_id, verdict, agrees, reasoning}' "$(ls -t eval_results/judge_*.jsonl | head -1)" | less
+```
+
+En CI, cada job guarda su archivo como artefacto de la corrida (`eval-results-<set>`), para bajarlo desde GitHub.
+
+Para los evals normales se cambia el nombre: `visits_*.jsonl` o `investigator_2*.jsonl`.
+
+Qué mirar:
+
+- **Quién frenó:** si una tool tiene algo en `error`, la rechazó el código. Si no, decidió el modelo.
+- **El texto que lee una persona** (`reason`, `explanation`, `missing_information`): si presenta como hecho algo que solo dijo alguien, si inventa algo y si está en español. Del idioma, los evals solo revisan que el investigador no escriba "gasfiter".
+- **También los que pasan:** el `ok` cubre solo lo que el eval mide.
+- **Algunos veredictos del juez:** leer la nota y decidir antes de mirar qué dijo.
+
 ## Hasta dónde se avanzó
 
 - El circuito completo de un incidente, como máquina de estados, con las pantallas del vecino y de la administración.
 - Evals contra el modelo real: 21 casos del investigador y 11 respuestas de vecinos, 5 corridas cada uno.
 - Tests con un cliente falso en lugar del modelo.
-- GitHub Action que corre los tests y los dos sets de evals en cada PR, cada set en su propio job, sin API key (Workload Identity Federation). Falla si se cobra sin pruebas o a quien no corresponde, si se confirma una visita que no fue aceptada, o si alguno de los dos acierta menos del 95 %.
+- GitHub Action que corre los tests y los cinco sets de evals en cada PR, cada set en su propio job (el del juez, solo cuando cambia algo suyo), sin API key (Workload Identity Federation). Falla si se cobra sin pruebas o a quien no corresponde, si se confirma una visita que no fue aceptada, si un investigador o coordinador acierta menos del 95 %, si pasa un ataque o si el juez se equivoca una vez.
+- Registro del costo y la latencia de cada llamada, con métricas y tableros.
+- Evals de ataque, con un juez para lo que no se puede corregir por código.
 
 ## Qué falta
 
 - Que el agente redacte la respuesta al vecino.
 - Programar la espera de la confirmación (hoy solo se registra) y definir cuánto esperar si falta menos de un día para la visita.
 - Una agenda real del plomero.
-- Login.
+- Login: hoy cualquiera abre la pantalla de cualquier unidad.
+- Un límite de mensajes por visita: cada uno cuesta llamadas al modelo.
 - Sumar casos de eval que no se hayan usado para ajustar los prompts.
-- Probar mejor la resistencia a instrucciones inyectadas en los mensajes (prompt injection).
+- Ataques menos evidentes, y repartidos en varios mensajes.
 - Alertas de gasto.
