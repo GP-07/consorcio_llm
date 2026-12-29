@@ -20,14 +20,14 @@ def find_investigation(report: PlumberReport) -> Investigation | None:
 
 def run_investigation(client, incident, involved_units=(), history=None):
     incident_data = build_incident_data(incident, involved_units, history)
-    return parse_findings(request_investigation(client, incident_data))
+    return parse_findings(request_investigation(client, incident_data, incident.pk))
 
 
 def record_investigation(client, report: PlumberReport, involved_units=()) -> Investigation:
     # Read before calling the model: without it there is no proposal and the call would be wasted.
     completion_date = read_building_completion_date()
     incident_data = build_incident_data(report.incident, involved_units)
-    response = request_investigation(client, incident_data)
+    response = request_investigation(client, incident_data, report.incident_id)
     findings = parse_findings(response)
     building_age_years = count_completed_years(completion_date, timezone.localdate(report.incident.created_at))
     proposal = propose_liability(findings, building_age_years)

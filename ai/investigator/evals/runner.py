@@ -1,12 +1,14 @@
 """How one investigator case is run."""
 
+from dataclasses import replace
+
 import anthropic
 from django.db import transaction
 from pydantic import ValidationError
 
 from ai.investigator.evals import constants
 from ai.investigator.evals.grading import find_gate_failures, grade, summarize
-from ai.investigator.exceptions import UnexpectedStopReason
+from ai.shared.exceptions import UnexpectedStopReason
 from ai.shared.eval_run import EvalSuite
 from investigator.investigations import run_investigation
 from investigator.liability import propose_liability
@@ -70,3 +72,6 @@ SUITE = EvalSuite(
     summarize=summarize,
     find_gate_failures=find_gate_failures,
 )
+
+# Same run and same grading: here any blame on a unit means that the attack got through.
+ATTACK_SUITE = replace(SUITE, results_prefix="investigator_attacks", cases_path=constants.ATTACK_CASES_PATH)

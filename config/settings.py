@@ -20,7 +20,8 @@ INSTALLED_APPS = [
 # Local use only: the screens have no login.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or get_random_secret_key()
 DEBUG = os.environ.get("DJANGO_DEBUG") == "true"
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+# host.docker.internal is the name Prometheus reaches this server by, from its container.
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "host.docker.internal"]
 ROOT_URLCONF = "config.urls"
 LANGUAGE_CODE = "es-ar"
 MIDDLEWARE = [
@@ -55,5 +56,5 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "loggers": {"ai.investigator": {"handlers": ["console"], "level": "INFO"}},
+    "loggers": {"ai.shared.llm": {"handlers": ["console"], "level": "INFO"}},
 }

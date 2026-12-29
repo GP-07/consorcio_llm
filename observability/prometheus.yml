@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: consorcio_llm
+    static_configs:
+      # The Django server running on the host; it serves /metrics.
+      - targets: ["host.docker.internal:8765"]

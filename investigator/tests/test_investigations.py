@@ -1,10 +1,16 @@
+from unittest.mock import Mock
+
 import pytest
+from anthropic.types import TextBlock
 from django.utils import timezone
 
 from ai.investigator import constants, prompt
-from ai.investigator.tests.fakes import build_client, read_sent_findings, read_sent_incident_data
-from investigator.investigations import run_investigation
-from investigator.models import Incident, PlumberReport
+from ai.shared.exceptions import UnexpectedStopReason
+from ai.investigator.tests.fakes import build_client, build_message, read_sent_findings, read_sent_incident_data
+from ai.models import LlmCall
+from investigator import constants as investigator_constants
+from investigator.investigations import record_investigation, run_investigation
+from investigator.models import Incident, Investigation, PlumberReport
 from investigator.tests.factories import add_report, add_report_of_another_incident
 
 
@@ -82,3 +88,16 @@ def test_other_incidents_count_only_when_recent_and_about_an_involved_unit(incid
 
     assert read_sent_findings(client, "reports_of_other_incidents") == ["Del 4B, reciente.", "Del 5C, involucrado."]
     assert read_sent_findings(client, "plumber_reports") == ["Este incidente."]
+
+
+def test_an_answer_that_cannot_be_read_is_still_recorded(incident, monkeypatch):
+    monkeypatch.setenv(investigator_constants.BUILDING_COMPLETION_DATE_VARIABLE, "2006-01-01")
+    report = PlumberReport.objects.create(incident=incident, inspected_unit="4B", findings="Pérdida.")
+    client = Mock()
+    client.messages.create.return_value = build_message([TextBlock(type="text", text='{"cau')], "max_tokens")
+
+    with pytest.raises(UnexpectedStopReason):
+        record_investigation(client, report)
+
+    assert [(call.incident, call.stop_reason) for call in LlmCall.objects.all()] == [(incident, "max_tokens")]
+    assert not Investigation.objects.exists()

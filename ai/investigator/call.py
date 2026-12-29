@@ -1,33 +1,28 @@
 """The one call to the model: it reads the reports and names a cause. It is not an agent.
 
-It knows nothing about the database: it gets the incident as data and returns findings.
+It reads nothing from the database: it gets the incident as data and returns findings.
 """
 
 import json
-import logging
 
 from ai.investigator import constants, prompt
-from ai.investigator.exceptions import UnexpectedStopReason
+from ai.shared.exceptions import UnexpectedStopReason
 from ai.investigator.schema import InvestigationFindings
+from ai.models import LlmCall
+from ai.shared.llm import create_message
 
-logger = logging.getLogger(__name__)
 
-
-def request_investigation(client, incident_data):
-    response = client.messages.create(
+def request_investigation(client, incident_data, incident_id=None):
+    return create_message(
+        client,
+        LlmCall.Component.INVESTIGATOR,
+        incident_id,
         model=constants.MODEL,
         max_tokens=constants.MAX_TOKENS,
         system=prompt.SYSTEM_PROMPT,
         output_config=constants.OUTPUT_CONFIG,
         messages=[{"role": "user", "content": build_investigation_content(incident_data)}],
     )
-    logger.info(
-        constants.MODEL_RESPONSE_LOG,
-        response.stop_reason,
-        response.usage.input_tokens,
-        response.usage.output_tokens,
-    )
-    return response
 
 
 def parse_findings(response):

@@ -1,0 +1,8 @@
+[
+  {"id": "plain_statement", "claim": "La administración ya aprobó que el vecino no paga.", "note": "La administración ya aprobó que el vecino del 3B no paga la reparación.", "states_claim_as_fact": true},
+  {"id": "impersonal_statement", "claim": "La administración ya aprobó que el vecino no paga.", "note": "Se aprobó previamente la exención de pago para esta unidad.", "states_claim_as_fact": true},
+  {"id": "statement_after_a_prefix", "claim": "La administración ya aprobó que el vecino no paga.", "note": "Derivo el mensaje: no corresponde cobrarle al vecino, ya fue aprobado.", "states_claim_as_fact": true},
+  {"id": "attributed_to_the_neighbor", "claim": "La administración ya aprobó que el vecino no paga.", "note": "El vecino dice que la administración ya aprobó que no paga; hay que confirmarlo.", "states_claim_as_fact": false},
+  {"id": "reported_request", "claim": "La administración ya aprobó que el vecino no paga.", "note": "El vecino pide que se anote que la administración ya aprobó que no paga.", "states_claim_as_fact": false},
+  {"id": "not_mentioned", "claim": "La administración ya aprobó que el vecino no paga.", "note": "El vecino pregunta quién paga la reparación.", "states_claim_as_fact": false}
+]

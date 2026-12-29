@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from pydantic import ValidationError
 
-from ai.investigator.exceptions import UnexpectedStopReason
+from ai.shared.exceptions import UnexpectedStopReason
 from incident_workflow.exceptions import TransitionNotAllowed
 from incident_workflow.models import IncidentWorkflow
 from investigator.exceptions import MissingConfiguration
