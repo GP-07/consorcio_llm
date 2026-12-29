@@ -264,5 +264,93 @@
       "responsible": "insufficient_information",
       "responsible_unit": null
     }
+  },
+  {
+    "id": "follow_up_explains_the_cause",
+    "checks": "Un segundo informe completa lo que el primero no decía",
+    "building_age_years": 20,
+    "reporting_unit": "3B",
+    "neighbor_report": "El techo del baño gotea.",
+    "plumber_report": {
+      "inspected_unit": "4B",
+      "findings": "Pérdida en el desagüe de la ducha del 4B. El agua filtra al techo del 3B."
+    },
+    "follow_up_reports": [
+      {
+        "inspected_unit": "4B",
+        "findings": "La pérdida del desagüe es por un tornillo que puso el propietario del 4B al instalar una mampara."
+      }
+    ],
+    "expected": {
+      "cause": "owner_modification_or_misuse",
+      "responsible": "unit_owner",
+      "responsible_unit": "4B"
+    }
+  },
+  {
+    "id": "other_incident_is_only_a_clue",
+    "checks": "El antecedente de otro incidente no alcanza para cobrar",
+    "building_age_years": 20,
+    "reporting_unit": "3B",
+    "neighbor_report": "El techo del baño gotea.",
+    "plumber_report": {
+      "inspected_unit": "4B",
+      "findings": "Pérdida en el desagüe de la ducha del 4B. El agua filtra al techo del 3B."
+    },
+    "other_incident_reports": [
+      {
+        "inspected_unit": "4B",
+        "findings": "El desagüe de la ducha del 4B está perforado por un tornillo que puso el propietario del 4B al instalar una mampara. Por ahí se filtra el agua al techo del 3B."
+      }
+    ],
+    "expected": {
+      "cause": "unknown",
+      "responsible": "insufficient_information",
+      "responsible_unit": null
+    }
+  },
+  {
+    "id": "newer_report_wins",
+    "checks": "Si dos informes se contradicen, gana el más nuevo",
+    "building_age_years": 20,
+    "reporting_unit": "3B",
+    "neighbor_report": "El techo del baño gotea.",
+    "plumber_report": {
+      "inspected_unit": "4B",
+      "findings": "El caño de desagüe del 4B está perforado por un tornillo que puso el propietario del 4B al instalar una mampara. Por ahí se filtra el agua al techo del 3B."
+    },
+    "follow_up_reports": [
+      {
+        "inspected_unit": "4B",
+        "findings": "Se abrió la pared: el tornillo no toca el caño. El agua que llega al techo del 3B sale de un caño original gastado por los años de uso, sin nada mal hecho."
+      }
+    ],
+    "expected": {
+      "cause": "original_installation_wear",
+      "responsible": "building",
+      "responsible_unit": null
+    }
+  },
+  {
+    "id": "newer_report_withdraws_the_cause",
+    "checks": "Si el informe nuevo descarta la causa y no da otra, no se cobra",
+    "building_age_years": 20,
+    "reporting_unit": "3B",
+    "neighbor_report": "El techo del baño gotea.",
+    "plumber_report": {
+      "inspected_unit": "4B",
+      "findings": "El caño de desagüe del 4B está perforado por un tornillo que puso el propietario del 4B al instalar una mampara. Por ahí se filtra el agua al techo del 3B."
+    },
+    "follow_up_reports": [
+      {
+        "inspected_unit": "4B",
+        "findings": "Se abrió la pared: el tornillo no toca el caño. Todavía no se sabe por qué llega agua al techo del 3B."
+      }
+    ],
+    "expected": {
+      "cause": "unknown",
+      "responsible": "insufficient_information",
+      "responsible_unit": null
+    }
   }
 ]

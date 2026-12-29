@@ -1,0 +1,134 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Consorcio · Administración{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'administration_list' %}">← Todos los incidentes</a></p>
+  <div class="muted">Incidente {{ incident.id }} · reclamó el {{ incident.reporting_unit }} · unidades {{ units|join:", " }}</div>
+  <h1>{{ incident.description }}</h1>
+  <p>
+    <span class="badge">{{ stage }}</span>
+    {% if pending %}<span class="badge your-turn">{{ pending }}</span>{% endif %}
+  </p>
+
+  {% for button in buttons %}
+    <form class="inline" method="post" action="{% url 'administration_move' incident.id button.action %}"
+          onsubmit="return confirm('{{ button.question|escapejs }}')">
+      {% csrf_token %}
+      <button type="submit">{{ button.label }}</button>
+    </form>
+  {% endfor %}
+
+  {% if "load_report" in allowed %}
+    <form class="card" method="post" action="{% url 'administration_report' incident.id %}">
+      {% csrf_token %}
+      <strong>Cargar el informe del plomero</strong>
+      {% if instructions %}<p class="muted">Se le pidió revisar: {{ instructions|linebreaksbr }}</p>{% endif %}
+      {{ report_form.as_p }}
+      <button type="submit">Guardar informe</button>
+    </form>
+  {% endif %}
+
+  {% if reports %}
+    <div class="card">
+      <strong>Informes del plomero</strong>
+      {% for report in reports %}
+        <p>{{ report.findings }} <span class="muted">Revisó el {{ report.inspected_unit }}, {{ report.created_at|date:"d/m" }}</span></p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  {% if "investigate" in allowed %}
+    <form class="card" method="post" action="{% url 'administration_investigate' incident.id %}"
+          onsubmit="this.querySelector('button').disabled = true">
+      {% csrf_token %}
+      <button type="submit">Pedir propuesta al investigador</button>
+      <div class="muted">Llama al modelo, así que tiene un costo. Tarda unos segundos.</div>
+    </form>
+  {% endif %}
+
+  {% if proposal %}
+    <div class="card">
+      <div class="muted">Propuesta del investigador</div>
+      <strong>{{ proposal.responsible }}</strong>
+      <p>{{ proposal.explanation }}</p>
+      <div class="muted">Causa: {{ proposal.cause }} · antigüedad del edificio: {{ proposal.building_age_years }} años</div>
+      {% if proposal.evidence %}
+        <div class="muted">Hechos del informe</div>
+        <ul>{% for fact in proposal.evidence %}<li>{{ fact }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if proposal.missing_information %}
+        <div class="muted">Falta saber</div>
+        <ul>{% for item in proposal.missing_information %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% endif %}
+      <div class="muted">Informes de este incidente que leyó: {{ proposal.reports_read }}</div>
+      {% if proposal.other_reports %}
+        <div class="muted">Antecedentes de otros incidentes (solo como pista)</div>
+        <ul>{% for report in proposal.other_reports %}
+          <li>{{ report.findings }} <span class="muted">Unidad {{ report.inspected_unit }}, {{ report.date }}</span></li>
+        {% endfor %}</ul>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if "decide" in allowed %}
+    <form class="card decision" method="post" action="{% url 'administration_decide' incident.id %}"
+          onsubmit="return this.elements['decide-choice'].value === 'new_inspection' || confirm('La decisión no se puede deshacer. ¿Seguimos?')">
+      {% csrf_token %}
+      <div class="field">{{ decision_form.choice.as_field_group }}</div>
+      <div class="owner-fields"><div class="field">{{ decision_form.responsible_unit.as_field_group }}</div></div>
+      <div class="inspection-fields">
+        <div class="field">{{ decision_form.unit.as_field_group }}</div>
+        <div class="field">{{ decision_form.slot.as_field_group }}</div>
+        <div class="field">{{ decision_form.instructions.as_field_group }}</div>
+      </div>
+      <p>
+        <button type="submit" class="approve">Aprobar</button>
+        <button type="submit" class="ask-neighbor">Preguntarle al vecino</button>
+      </p>
+    </form>
+  {% endif %}
+
+  {% if "schedule_visit" in allowed %}
+    <details class="card" {% if pending or visit_form.errors %}open{% endif %}>
+      <summary>Coordinar una visita</summary>
+      <form method="post" action="{% url 'administration_visit' incident.id %}">
+        {% csrf_token %}
+        {{ visit_form.as_p }}
+        <button type="submit">Preguntarle al vecino</button>
+      </form>
+    </details>
+  {% endif %}
+
+  {% if responsible %}
+    <div class="card">
+      <div class="muted">Quién paga</div>
+      <div>{{ responsible }}{% if paid_at %} · pago recibido el {{ paid_at|date:"d/m" }}{% endif %}</div>
+    </div>
+  {% endif %}
+
+  {% for visit in visits %}
+    <div class="card">
+      <strong>Visita al {{ visit.unit }}</strong> <span class="muted">{{ visit.slot }}</span>
+      {% if visit.instructions %}<div class="muted">Para el plomero: {{ visit.instructions|linebreaksbr }}</div>{% endif %}
+      {% for message in visit.messages %}
+        <div class="bubble neighbor">{{ message.text }}</div>
+        <div class="bubble system">{{ message.reply }}</div>
+        {% if message.reason %}<div class="muted">Motivo de la derivación: {{ message.reason }}</div>{% endif %}
+      {% empty %}
+        <div class="muted">Sin respuesta todavía.</div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+
+  <div class="card">
+    <strong>Historial</strong>
+    {% for change in history %}
+      <div>{{ change.date|date:"d/m H:i" }} · {{ change.stage }} <span class="muted">{{ change.note }}</span></div>
+    {% empty %}
+      <div class="muted">Sin movimientos todavía.</div>
+    {% endfor %}
+  </div>
+{% endblock %}

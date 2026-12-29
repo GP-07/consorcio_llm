@@ -1,0 +1,14 @@
+{% extends "portal/base.html" %}
+
+{% block content %}
+  <h1>Incidentes de la unidad {{ unit }}</h1>
+  {% for item in incidents %}
+    <div class="card">
+      <a href="{% url 'incident_detail' unit item.incident.id %}">{{ item.incident.description }}</a>
+      <div class="muted">Incidente {{ item.incident.id }} · reclamó el {{ item.incident.reporting_unit }}</div>
+      <span class="badge {% if item.your_turn %}your-turn{% endif %}">{{ item.waiting }}</span>
+    </div>
+  {% empty %}
+    <p>No hay incidentes para esta unidad.</p>
+  {% endfor %}
+{% endblock %}
