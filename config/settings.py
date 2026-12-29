@@ -10,6 +10,7 @@ load_dotenv(BASE_DIR / ".env")
 
 INSTALLED_APPS = [
     "investigator",
+    "visit_coordinator",
 ]
 
 DATABASES = {
@@ -25,6 +26,7 @@ DATABASES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
+TIME_ZONE = "America/Argentina/Buenos_Aires"
 
 LOGGING = {
     "version": 1,
