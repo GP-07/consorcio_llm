@@ -1,4 +1,6 @@
 .env
 .venv/
 __pycache__/
-evals/results/
+eval_results/
+.idea
+.DS_Store

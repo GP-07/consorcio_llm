@@ -1,8 +1,9 @@
 """Texts and settings of the screens. Everything a neighbor reads is in Spanish."""
 
+from ai.investigator.schema import Cause
+from ai.visit_coordinator.message_turn import Action
 from incident_workflow.stages import Event, Stage
-from investigator.schemas import Cause, ResponsibleParty
-from visit_coordinator.message_turn import Action
+from investigator.liability import ResponsibleParty
 
 SCHEDULING_STAGES = (Stage.SCHEDULING_INSPECTION, Stage.SCHEDULING_REPAIR)
 

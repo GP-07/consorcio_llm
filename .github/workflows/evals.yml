@@ -129,7 +129,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: eval-results-${{ matrix.agent }}
-          path: evals/results/
+          path: eval_results/
           if-no-files-found: ignore
 
   # The only check the branch has to require. GitHub lets a pull request merge when a required

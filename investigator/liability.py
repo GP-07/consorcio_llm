@@ -3,10 +3,18 @@
 import os
 from dataclasses import dataclass
 from datetime import date
+from enum import Enum
 
+from ai.investigator.schema import Cause
 from investigator import constants
 from investigator.exceptions import MissingConfiguration
-from investigator.schemas import Cause, ResponsibleParty
+
+
+class ResponsibleParty(str, Enum):
+    UNIT_OWNER = "unit_owner"
+    BUILDING = "building"
+    BUILDER = "builder"
+    INSUFFICIENT_INFORMATION = "insufficient_information"
 
 
 @dataclass

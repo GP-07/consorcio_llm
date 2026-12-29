@@ -3,8 +3,8 @@ from django.db import transaction
 
 from incident_workflow.stages import Event
 from incident_workflow.state_machine import apply_event, approve_responsible, open_workflow
+from investigator.liability import ResponsibleParty
 from investigator.models import Incident, PlumberReport
-from investigator.schemas import ResponsibleParty
 from portal import constants
 from visit_coordinator import constants as visit_constants
 from visit_coordinator.models import Visit

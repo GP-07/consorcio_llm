@@ -2,8 +2,8 @@ import anthropic
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from investigator.agent import run_investigation
 from investigator.exceptions import MissingConfiguration
+from investigator.investigations import run_investigation
 from investigator.liability import (
     count_completed_years,
     propose_liability,
