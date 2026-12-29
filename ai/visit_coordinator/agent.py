@@ -2,6 +2,8 @@
 
 import json
 
+from ai.models import LlmCall
+from ai.shared.llm import create_message
 from ai.visit_coordinator import constants, prompt
 from ai.visit_coordinator.message_turn import MessageTurn, VisitOutcome
 from ai.visit_coordinator.tool_execution import build_message_turn, execute_tool_call
@@ -28,7 +30,10 @@ def run_coordination(client, message: NeighborMessage, available_slots: list[str
 
 
 def call_model(client, message: NeighborMessage, conversation: list):
-    response = client.messages.create(
+    response = create_message(
+        client,
+        LlmCall.Component.VISIT_COORDINATOR,
+        message.visit.incident_id,
         model=constants.MODEL,
         max_tokens=constants.MAX_TOKENS,
         system=prompt.SYSTEM_PROMPT,

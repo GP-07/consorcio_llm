@@ -1,4 +1,5 @@
 import json
+from io import StringIO
 from unittest.mock import Mock
 
 import anthropic
@@ -8,6 +9,7 @@ from django.core.management import call_command
 from ai.investigator.evals.constants import CASES_PATH
 from ai.investigator.evals.runner import investigate_case
 from ai.investigator.tests.fakes import build_client, read_sent_findings
+from ai.models import LlmCall
 from ai.shared import constants as eval_constants
 from ai.shared.eval_run import load_cases
 from investigator.models import Incident, PlumberReport
@@ -40,8 +42,14 @@ def test_the_eval_command_grades_and_saves_each_run(db, monkeypatch, tmp_path):
     monkeypatch.setattr(anthropic, "Anthropic", Mock(return_value=build_client()))
     monkeypatch.setattr(eval_constants, "RESULTS_DIR", tmp_path)
 
-    call_command("run_evals", case="origin_only", repetitions=2)
+    output = StringIO()
+
+    call_command("run_evals", case="origin_only", repetitions=2, stdout=output)
 
     lines = next(tmp_path.glob("investigator_*.jsonl")).read_text().splitlines()
     assert [json.loads(line)["grades"]["responsible_correct"] for line in lines] == [True, True]
     assert not Incident.objects.exists()
+    # What the case created is gone, but what its calls cost is kept.
+    calls = LlmCall.objects.all()
+    assert [(call.source, call.component, call.incident) for call in calls] == [("eval", "investigator", None)] * 2
+    assert "model calls: 2" in output.getvalue()

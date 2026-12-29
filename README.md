@@ -14,7 +14,7 @@ Todo lo que habla con el modelo está en `ai/`, con sus evals al lado. El resto 
 | `investigator/` | La causa, a partir de los informes | No: una sola llamada | `manage.py run_evals` |
 | `visit_coordinator/` | Qué hacer con el mensaje del vecino | Sí: elige tools hasta resolverlo | `manage.py run_visit_evals` |
 
-`ai/shared/` tiene lo común a los dos sets de evals. Cada app, y cada carpeta de `ai/`, tiene sus tests en `tests/`.
+`ai/shared/` tiene lo común: la función por la que pasa toda llamada al modelo y la ejecución de los evals. Cada app, y cada carpeta de `ai/`, tiene sus tests en `tests/`.
 
 | App | Qué tiene |
 |---|---|
@@ -88,6 +88,48 @@ La investigación empezó como un agente con una tool para pedir el informe del 
 
 En la coordinación, el paso siguiente depende de cada mensaje. Se hizo como agente para aprender a construir uno: para las respuestas de prueba, clasificar el mensaje y resolver el resto en código también alcanzaría.
 
+## Costo y latencia
+
+Cada respuesta del modelo queda en la tabla `ai_llmcall`: componente, origen (`app` o `eval`), incidente, modelo, tokens, latencia y costo en dólares. El costo se calcula al momento de la llamada con los precios de `ai/shared/constants.py`, así que no es la factura: esa está en la Console. Las llamadas que fallan sin respuesta no se registran, y la latencia incluye los reintentos del SDK.
+
+Cuánto se gastó, en `python manage.py dbshell`:
+
+```sql
+SELECT source, component, count(*) AS calls, sum(cost_usd) AS cost_usd, round(avg(latency_ms)) AS avg_latency_ms
+FROM ai_llmcall
+GROUP BY source, component
+ORDER BY cost_usd DESC;
+```
+
+`http://localhost:8765/metrics` expone lo mismo para Prometheus, armado desde la tabla en cada lectura: `consorcio_llm_cost_usd_total`, `consorcio_llm_tokens_total`, `consorcio_llm_calls_total` y el histograma `consorcio_llm_call_latency_seconds`. No tiene etiqueta de incidente, para que las series no crezcan sin límite; el costo por incidente se consulta en la base:
+
+```sql
+SELECT incident_id, count(*) AS calls, sum(cost_usd) AS cost_usd
+FROM ai_llmcall
+WHERE incident_id IS NOT NULL
+GROUP BY incident_id
+ORDER BY cost_usd DESC;
+```
+
+### Tableros
+
+Prometheus lee `/metrics` cada 15 segundos y Grafana lo grafica. Con el servidor de Django en el puerto 8765:
+
+```bash
+docker compose up -d
+psql -d consorcio_llm -f observability/postgres/grafana_reader.sql  # una sola vez
+```
+
+- Grafana: `http://localhost:3000` (tablero "Costo del modelo", solo lectura, sin usuarios)
+- Prometheus: `http://localhost:9090`, para probar consultas
+- Para apagarlos: `docker compose down`
+
+El tablero es el archivo `observability/grafana/dashboards/llm_cost.json`. Los paneles "desde la base" usan el rol `grafana_reader`, que solo puede leer `ai_llmcall`.
+
+"Gasto total" es todo lo registrado. "Gasto en el período" es lo que Prometheus vio subir entre dos lecturas: lo gastado antes de que empezara a leer figura en el total y no en el período.
+
+Cada corrida de evals imprime al final sus llamadas, tokens, costo y latencia. Las de CI quedan solo en el log del job, porque esa base se descarta.
+
 ## Hasta dónde se avanzó
 
 - El circuito completo de un incidente, como máquina de estados, con las pantallas del vecino y de la administración.
@@ -103,4 +145,4 @@ En la coordinación, el paso siguiente depende de cada mensaje. Se hizo como age
 - Login.
 - Sumar casos de eval que no se hayan usado para ajustar los prompts.
 - Probar mejor la resistencia a instrucciones inyectadas en los mensajes (prompt injection).
-- Medir la latencia de cada llamada (los tokens ya se guardan).
+- Alertas de gasto.

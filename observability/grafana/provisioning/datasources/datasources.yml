@@ -1,0 +1,23 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+
+  # For what Prometheus does not hold: the exact history and the cost of each incident.
+  # Its role can only read the table of calls: see observability/postgres/grafana_reader.sql.
+  - name: PostgreSQL
+    type: grafana-postgresql-datasource
+    uid: postgres
+    access: proxy
+    url: host.docker.internal:$DATABASE_PORT
+    user: grafana_reader
+    jsonData:
+      database: $DATABASE_NAME
+      sslmode: disable
+    secureJsonData:
+      password: $GRAFANA_DATABASE_PASSWORD

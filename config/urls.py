@@ -1,3 +1,5 @@
 from django.urls import include, path
 
-urlpatterns = [path("", include("portal.urls"))]
+from ai.views import metrics
+
+urlpatterns = [path("metrics", metrics, name="metrics"), path("", include("portal.urls"))]

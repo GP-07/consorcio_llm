@@ -4,10 +4,12 @@ from unittest.mock import Mock
 import pytest
 from anthropic.types import Message, TextBlock, ToolUseBlock, Usage
 
+from ai.models import LlmCall
 from ai.visit_coordinator import constants
 from ai.visit_coordinator.agent import run_coordination
 from ai.visit_coordinator.message_turn import Action
 from ai.visit_coordinator.tools import TOOLS_BY_NAME
+from investigator.models import Incident
 from visit_coordinator.models import ModelCall, NeighborMessage, ToolCall, Visit
 from visit_coordinator.slots import parse_slot
 
@@ -128,3 +130,19 @@ def test_the_model_is_told_what_happened_before():
         }
     ]
     assert outcome.slot == FREE_SLOT
+
+
+@pytest.mark.django_db
+def test_each_call_of_the_loop_is_recorded_against_the_incident_of_the_visit():
+    incident = Incident.objects.create(reporting_unit="3B", description="El techo del baño gotea.")
+    visit = Visit.objects.create(incident=incident, scheduled_slot=parse_slot(SCHEDULED_SLOT))
+    message = NeighborMessage.objects.create(visit=visit, text="no puedo")
+    client = build_client(
+        build_tool_response("get_plumber_slots", {}),
+        build_tool_response("request_other_time", {"slot": FREE_SLOT}, "toolu_2"),
+    )
+
+    run_coordination(client, message, [FREE_SLOT])
+
+    recorded = [(call.component, call.incident, call.input_tokens) for call in LlmCall.objects.all()]
+    assert recorded == [("visit_coordinator", incident, 10)] * 2
