@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from incident_workflow.constants import PAYMENT_STAGES
 from incident_workflow.models import IncidentWorkflow
 from incident_workflow.stages import Stage
-from investigator.schemas import ResponsibleParty
+from investigator.liability import ResponsibleParty
 
 
 @dataclass(frozen=True)

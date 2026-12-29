@@ -1,12 +1,12 @@
 """What the administration sees of an incident and what it can do. It sees everything."""
 
+from ai.visit_coordinator.agent import read_action
 from incident_workflow.models import IncidentWorkflow
 from incident_workflow.stages import Stage
 from investigator.investigations import find_investigation, find_latest_report
+from investigator.liability import ResponsibleParty
 from investigator.models import Investigation
-from investigator.schemas import ResponsibleParty
 from portal import constants, neighbor_view
-from visit_coordinator.agent import read_action
 from visit_coordinator.models import Visit
 
 

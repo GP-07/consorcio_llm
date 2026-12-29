@@ -5,12 +5,12 @@ from operator import attrgetter
 from django.utils import timezone
 from django.utils.formats import date_format
 
+from ai.visit_coordinator.agent import read_action
+from ai.visit_coordinator.message_turn import Action
 from incident_workflow.models import IncidentWorkflow
 from incident_workflow.stages import Event, Stage
 from incident_workflow.visibility import read_visible_responsible, read_visible_stage
 from portal import constants
-from visit_coordinator.agent import read_action
-from visit_coordinator.message_turn import Action
 from visit_coordinator.models import NeighborMessage, Visit
 from visit_coordinator.slots import parse_slot
 

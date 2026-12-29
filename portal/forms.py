@@ -2,7 +2,7 @@
 
 from django import forms
 
-from investigator.schemas import ResponsibleParty
+from investigator.liability import ResponsibleParty
 from portal import constants
 from visit_coordinator import constants as visit_constants
 

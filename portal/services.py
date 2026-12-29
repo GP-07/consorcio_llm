@@ -4,16 +4,16 @@ from datetime import datetime
 
 from django.db import transaction
 
+from ai.visit_coordinator.agent import run_coordination
+from ai.visit_coordinator.message_turn import Action
 from incident_workflow.models import IncidentWorkflow
 from incident_workflow.stages import Event, Stage
 from incident_workflow.state_machine import add_involved_unit, apply_event, approve_responsible
 from investigator.investigations import find_latest_report, record_investigation
+from investigator.liability import ResponsibleParty
 from investigator.models import PlumberReport
-from investigator.schemas import ResponsibleParty
 from portal import constants
 from visit_coordinator import constants as visit_constants
-from visit_coordinator.agent import run_coordination
-from visit_coordinator.message_turn import Action
 from visit_coordinator.models import NeighborMessage, Visit
 from visit_coordinator.slots import parse_slot
 

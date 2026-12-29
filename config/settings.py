@@ -14,6 +14,7 @@ INSTALLED_APPS = [
     "visit_coordinator",
     "incident_workflow",
     "portal",
+    "ai",
 ]
 
 # Local use only: the screens have no login.
@@ -54,5 +55,5 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "loggers": {"investigator": {"handlers": ["console"], "level": "INFO"}},
+    "loggers": {"ai.investigator": {"handlers": ["console"], "level": "INFO"}},
 }

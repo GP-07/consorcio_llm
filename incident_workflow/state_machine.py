@@ -10,8 +10,8 @@ from incident_workflow import constants
 from incident_workflow.exceptions import ResponsibleNotDetermined, TransitionNotAllowed
 from incident_workflow.models import IncidentWorkflow, InvolvedUnit, StageChange
 from incident_workflow.stages import Event
+from investigator.liability import ResponsibleParty
 from investigator.models import Incident
-from investigator.schemas import ResponsibleParty
 
 
 def open_workflow(incident: Incident, involved_units: tuple[str, ...] = ()) -> IncidentWorkflow:

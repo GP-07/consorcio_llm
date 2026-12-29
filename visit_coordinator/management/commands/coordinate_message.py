@@ -3,8 +3,8 @@ import json
 import anthropic
 from django.core.management.base import BaseCommand
 
+from ai.visit_coordinator.agent import run_coordination
 from visit_coordinator import constants
-from visit_coordinator.agent import run_coordination
 from visit_coordinator.models import NeighborMessage, Visit
 from visit_coordinator.slots import format_slot, parse_slot
 
