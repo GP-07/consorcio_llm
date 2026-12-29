@@ -1,11 +1,16 @@
 # consorcio_llm
 
-Sistema para la administración de un consorcio, hecho con Django, PostgreSQL y la API de Claude. Hoy cubre una parte: ante una filtración, propone quién debería pagar el arreglo.
+Sistema para la administración de un consorcio, hecho con Django, PostgreSQL y la API de Claude. Hoy cubre dos partes de un reclamo por una filtración:
 
-## Qué hace
+- **Quién paga:** propone quién debería hacerse cargo del arreglo.
+- **Coordinación de la visita:** un agente decide qué hacer con la respuesta del vecino sobre el turno del plomero.
+
+Todo se usa por consola: todavía no hay interfaz, API ni paso de aprobación.
+
+## Quién paga
 
 1. Toma un incidente: la unidad que reclama, lo que describe el vecino y el último informe del plomero, si lo hay.
-2. El modelo (Claude Haiku) identifica la causa a partir del informe.
+2. El modelo (Claude Haiku) identifica la causa a partir del informe, en una sola llamada.
 3. El código, no el modelo, decide quién paga:
 
 | Causa | Paga |
@@ -18,26 +23,50 @@ Sistema para la administración de un consorcio, hecho con Django, PostgreSQL y 
 
 Para no cobrar sin pruebas, la causa queda como desconocida cuando el informe no vincula la falla con el daño reclamado, o cuando solo describe el estado ("corroído", "roto") sin explicar por qué. Lo que cuenta el vecino no es prueba.
 
-El resultado es una propuesta que se imprime por consola. Todavía no hay interfaz, API ni paso de aprobación.
+## Coordinación de la visita
 
-## Hacia un agente
+El vecino contesta, con texto libre, si puede recibir al plomero. El modelo elige las tools que necesita, el código las ejecuta y el resultado vuelve al modelo hasta que el mensaje queda con una acción:
 
-Hoy es una sola llamada al modelo, así que no es un agente. La primera versión tenía un loop con una tool para pedir el informe del plomero, pero el modelo muchas veces no la llamaba. Como ese dato se necesita siempre, ahora lo busca el código.
+| Acción | Cuándo |
+|---|---|
+| Confirmar la visita | Acepta |
+| Ofrecer otro turno | No puede; antes consulta los turnos libres |
+| Esperar | Avisa que confirma después |
+| Preguntar la edad | Va a recibir otra persona y no se sabe la edad |
+| Derivar a la administración | Cualquier otra cosa |
 
-La idea es que vuelva a ser un agente con decisiones que sí dependan de cada caso: qué consultar según lo que vaya encontrando. La opción candidata es que pueda revisar el historial de incidentes cuando el informe actual no alcanza.
+Reglas que hace cumplir el código:
+
+- Cada mensaje admite una sola acción.
+- Solo se ofrecen turnos que el plomero tiene libres.
+- Si recibe otra persona, tiene que declararse una edad de 18 años o más.
+- Un "sí" después de ofrecer otro turno confirma ese turno.
+- Si el modelo termina sin tomar una acción, o hace 4 llamadas sin lograrlo, el mensaje se deriva a la administración.
+
+Cada mensaje, cada tool pedida (también las rechazadas) y cada respuesta del modelo, con sus tokens, quedan en la base. El agente recibe lo que pasó antes en la visita para entender respuestas cortas.
+
+Todavía no se manda ni se redacta ninguna respuesta al vecino, y los turnos son datos de ejemplo.
+
+## Por qué un agente
+
+La investigación empezó como un agente con una tool para pedir el informe del plomero, pero ese dato se necesita siempre y el modelo muchas veces no lo pedía. Ahora lo busca el código.
+
+En la coordinación, el paso siguiente depende de cada mensaje. Se hizo como agente para aprender a construir uno: para las respuestas de prueba, clasificar el mensaje y resolver el resto en código también alcanzaría.
 
 ## Hasta dónde se avanzó
 
-- Investigación de un incidente con respuesta estructurada.
-- Reglas de quién paga en el código, con tests.
-- Evals contra el modelo real: 17 casos, 5 corridas cada uno. Última corrida local: 85 de 85.
-- GitHub Action que corre tests y evals en cada PR, sin API key (Workload Identity Federation). Falla si se cobra sin pruebas o a quien no corresponde, o si acierta menos del 95 %.
+- Investigación de un incidente con respuesta estructurada, y reglas de quién paga en el código.
+- Evals de la investigación contra el modelo real: 17 casos, 5 corridas cada uno. Última corrida local: 85 de 85.
+- Evals del agente: 11 respuestas de vecinos, 5 corridas cada una. Última corrida local: 54 de 55, sin confirmar ninguna visita que el vecino no haya aceptado.
+- Agente de coordinación, probado a mano contra el modelo real: ofreció otro turno y confirmó con el "sí" siguiente.
+- 54 tests, con un cliente falso en lugar del modelo.
+- GitHub Action que corre los tests y los dos sets de evals en cada PR, cada set en su propio job, sin API key (Workload Identity Federation). Falla si se cobra sin pruebas o a quien no corresponde, si se confirma una visita que no fue aceptada, o si alguno de los dos acierta menos del 95 %.
 
 ## Qué falta
 
-- Probar la GitHub Action en un primer PR.
-- Sumar casos de eval que no se hayan usado para ajustar el prompt.
-- Convertir la investigación en un agente.
+- Redactar la respuesta al vecino.
+- Programar la espera de la confirmación (hoy solo se registra) y definir cuánto esperar si falta menos de un día para la visita.
 - Armar el flujo completo del reclamo como una máquina de estados (Django y huey): visita del plomero, aprobación de la administración, reparación y cierre.
-- Definir si dos informes distintos se pueden combinar para asignar un responsable.
-- Probar mejor la resistencia a instrucciones inyectadas en el reclamo (prompt injection).
+- Usar el historial de incidentes como pista para la administración. Un informe anterior no sirve para cobrar.
+- Sumar casos de eval que no se hayan usado para ajustar los prompts.
+- Probar mejor la resistencia a instrucciones inyectadas en los mensajes (prompt injection).

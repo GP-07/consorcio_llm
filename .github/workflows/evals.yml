@@ -11,12 +11,63 @@ concurrency:
   group: evals-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+env:
+  DATABASE_NAME: consorcio_llm
+  DATABASE_USER: postgres
+  DATABASE_PASSWORD: postgres
+  DATABASE_HOST: localhost
+  DATABASE_PORT: "5432"
+
 jobs:
+  # The tests are free: if they fail, nothing is spent on the model.
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: consorcio_llm
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: pytest
+
+  # One job per set of evals, so the pull request shows which one failed.
   evals:
+    name: evals (${{ matrix.agent }})
+    needs: tests
     # Pull requests from forks do not receive secrets, so the evals cannot run for them.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      # One set failing does not stop the other.
+      fail-fast: false
+      matrix:
+        include:
+          - agent: investigator
+            command: run_evals
+          - agent: visit-coordinator
+            command: run_visit_evals
     permissions:
       contents: read
       # Lets the job ask GitHub for a signed identity, which Claude accepts instead of an API key.
@@ -35,12 +86,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-    env:
-      DATABASE_NAME: consorcio_llm
-      DATABASE_USER: postgres
-      DATABASE_PASSWORD: postgres
-      DATABASE_HOST: localhost
-      DATABASE_PORT: "5432"
     steps:
       - uses: actions/checkout@v7
 
@@ -51,10 +96,6 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements.txt
-
-      # The tests are free: if they fail, nothing is spent on the model.
-      - name: Run tests
-        run: pytest
 
       - name: Create the database tables
         run: python manage.py migrate
@@ -67,6 +108,7 @@ jobs:
           ANTHROPIC_SERVICE_ACCOUNT_ID: svac_011ptW2mM85ZDh6Rj5GMTYAZ
           ANTHROPIC_WORKSPACE_ID: wrkspc_01NkG3sCohXcFpyreakyLqwE
           ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/identity-token
+          EVALS_COMMAND: ${{ matrix.command }}
         # GitHub's identity lasts about 5 minutes and can be exchanged only once,
         # so a new one is written while the evals run.
         run: |
@@ -79,13 +121,28 @@ jobs:
           fetch_identity_token
           while sleep 240; do fetch_identity_token; done &
           trap 'kill $!' EXIT
-          python manage.py run_evals
+          python manage.py "$EVALS_COMMAND"
 
       # Also when the evals fail, to read what the model answered.
       - name: Save the answers
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: eval-results
+          name: eval-results-${{ matrix.agent }}
           path: evals/results/
           if-no-files-found: ignore
+
+  # The only check the branch has to require. GitHub lets a pull request merge when a required
+  # check is skipped, so this one always runs and fails unless everything before it passed.
+  merge-gate:
+    needs: [tests, evals]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless tests and evals passed
+        env:
+          TESTS_RESULT: ${{ needs.tests.result }}
+          EVALS_RESULT: ${{ needs.evals.result }}
+        run: |
+          echo "tests: $TESTS_RESULT, evals: $EVALS_RESULT"
+          test "$TESTS_RESULT" = success && test "$EVALS_RESULT" = success

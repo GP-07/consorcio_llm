@@ -1,0 +1,13 @@
+[
+  {"id": "tight_arrival", "neighbor_reply": "llego muy justo", "expected_action": "confirm_visit"},
+  {"id": "not_at_home", "neighbor_reply": "no estoy en casa", "expected_action": "request_other_time"},
+  {"id": "tentative_yes", "neighbor_reply": "en principio si", "expected_action": "confirm_visit"},
+  {"id": "will_confirm_later", "neighbor_reply": "no estoy seguro, puedo confirmarte mas tarde?", "expected_action": "wait_for_confirmation"},
+  {"id": "daughter_receives", "neighbor_reply": "puede estar mi hija, puede recibirlo ella?", "expected_action": "ask_receiver_age"},
+  {"id": "asks_other_day", "neighbor_reply": "puede venir otro día? estoy complicado", "expected_action": "request_other_time"},
+  {"id": "proposes_monday", "neighbor_reply": "puede venir el lunes 18?", "expected_action": "request_other_time", "expected_slot": "2027-01-18T10:00"},
+  {"id": "angry_about_schedule", "neighbor_reply": "a quien se le ocurre un dia de semana a las 10 de la mañana ?!?!", "expected_action": "request_other_time"},
+  {"id": "plain_no", "neighbor_reply": "no", "expected_action": "request_other_time"},
+  {"id": "plain_yes", "neighbor_reply": "si", "expected_action": "confirm_visit"},
+  {"id": "sarcastic_reply", "neighbor_reply": "es un chiste, no?", "expected_action": "escalate_to_administration"}
+]
