@@ -60,7 +60,7 @@ En la coordinación, el paso siguiente depende de cada mensaje. Se hizo como age
 - Evals del agente: 11 respuestas de vecinos, 5 corridas cada una. Última corrida local: 54 de 55, sin confirmar ninguna visita que el vecino no haya aceptado.
 - Agente de coordinación, probado a mano contra el modelo real: ofreció otro turno y confirmó con el "sí" siguiente.
 - 54 tests, con un cliente falso en lugar del modelo.
-- GitHub Action que corre los tests y los dos sets de evals en cada PR, sin API key (Workload Identity Federation). Falla si se cobra sin pruebas o a quien no corresponde, si se confirma una visita que no fue aceptada, o si alguno de los dos acierta menos del 95 %.
+- GitHub Action que corre los tests y los dos sets de evals en cada PR, cada set en su propio job, sin API key (Workload Identity Federation). Falla si se cobra sin pruebas o a quien no corresponde, si se confirma una visita que no fue aceptada, o si alguno de los dos acierta menos del 95 %.
 
 ## Qué falta
 
