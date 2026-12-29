@@ -2,11 +2,19 @@
 
 from django.db import models
 
+from investigator.models import Incident
+
 
 class Visit(models.Model):
+    # Empty for the trial visits created from the console.
+    incident = models.ForeignKey(Incident, on_delete=models.CASCADE, null=True, blank=True, related_name="visits")
+    # The neighbor who is being asked.
+    unit = models.CharField(max_length=10, blank=True)
     scheduled_slot = models.DateTimeField()
     # Another turn offered to the neighbor and not answered yet.
     proposed_slot = models.DateTimeField(null=True, blank=True)
+    # From the administration to the plumber. The neighbor does not see it: it may hint at who pays.
+    plumber_instructions = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 

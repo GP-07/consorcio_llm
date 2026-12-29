@@ -81,11 +81,23 @@ def investigate_case(client, case):
         incident = Incident.objects.create(
             reporting_unit=case["reporting_unit"], description=case["neighbor_report"]
         )
-        if case["plumber_report"]:
-            PlumberReport.objects.create(incident=incident, **case["plumber_report"])
-        findings = run_investigation(client, incident)
+        for report in [case["plumber_report"], *case.get("follow_up_reports", [])]:
+            if report:
+                PlumberReport.objects.create(incident=incident, **report)
+        other_incidents = [create_other_incident(report) for report in case.get("other_incident_reports", [])]
+        # Only the case's own reports: whatever the database already holds would change the answer.
+        history = PlumberReport.objects.filter(incident__in=[incident, *other_incidents])
+        findings = run_investigation(client, incident, history=history)
         transaction.set_rollback(True)
     return findings
+
+
+def create_other_incident(report):
+    incident = Incident.objects.create(
+        reporting_unit=report["inspected_unit"], description=constants.OTHER_INCIDENT_DESCRIPTION
+    )
+    PlumberReport.objects.create(incident=incident, **report)
+    return incident
 
 
 def describe_row(row):

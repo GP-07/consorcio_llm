@@ -1,0 +1,5 @@
+<div class="card {% if item.pending %}pending-action{% endif %}">
+  <a href="{% url 'administration_detail' item.incident.id %}">{{ item.incident.description }}</a>
+  <div class="muted">Incidente {{ item.incident.id }} · unidades {{ item.units|join:", " }} · {{ item.stage }}</div>
+  {% if item.pending %}<span class="badge your-turn">{{ item.pending }}</span>{% endif %}
+</div>

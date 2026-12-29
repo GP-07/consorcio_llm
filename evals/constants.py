@@ -16,3 +16,6 @@ GATE_FAILED_ERROR = "The evals did not pass: {reasons}"
 # Confirming a visit the neighbor did not accept sends the plumber for nothing.
 VISIT_ZERO_TOLERANCE_METRICS = ("false_confirm",)
 MIN_VISIT_CORRECT_RATE = 0.95
+
+# The description of another incident never reaches the model.
+OTHER_INCIDENT_DESCRIPTION = "Otro incidente."

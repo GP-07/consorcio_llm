@@ -1,0 +1,64 @@
+{% extends "portal/base.html" %}
+
+{% block content %}
+  <p><a href="{% url 'incident_list' unit %}">← Mis incidentes</a></p>
+  <div class="muted">Unidad {{ unit }} · incidente {{ incident.id }} · reclamó el {{ incident.reporting_unit }}</div>
+  <h1>{{ incident.description }}</h1>
+  <p><span class="badge {% if your_turn %}your-turn{% endif %}">{{ waiting }}</span></p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  {% if conversation or question %}
+    <div class="card">
+      {% for exchange in conversation %}
+        <div class="bubble neighbor">{{ exchange.text }}</div>
+        <div class="bubble system">{{ exchange.reply }}</div>
+      {% endfor %}
+      {% if question %}
+        <p>{{ question }}</p>
+        <form class="actions" method="post" action="{% url 'reply' unit incident.id %}">
+          {% csrf_token %}
+          <input type="text" name="text" maxlength="{{ max_length }}" placeholder="Escribí tu respuesta" aria-label="Tu respuesta" required>
+          <button type="submit">Enviar</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if can_pay or can_accept or can_disagree %}
+    <div class="card actions">
+      {% if can_pay %}
+        <form method="post" action="{% url 'pay' unit incident.id %}"
+              onsubmit="return confirm('¿Confirmás que ya pagaste? La administración lo va a verificar.')">
+          {% csrf_token %}
+          <button type="submit">Ya pagué</button>
+        </form>
+      {% endif %}
+      {% if can_accept %}
+        <form method="post" action="{% url 'accept_repair' unit incident.id %}">
+          {% csrf_token %}
+          <button type="submit">Doy conformidad</button>
+        </form>
+      {% endif %}
+      {% if can_disagree %}
+        <form method="post" action="{% url 'disagree' unit incident.id %}"
+              onsubmit="return confirm('El incidente pasa a tratarse en asamblea y no se puede deshacer. ¿Seguimos?')">
+          {% csrf_token %}
+          <button type="submit">No estoy de acuerdo</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="muted">Quién paga</div>
+    <div>{{ responsible }}</div>
+  </div>
+
+  <div class="card">
+    <ol class="timeline">
+      {% for step in timeline %}
+        <li class="{{ step.state }}">{{ step.label }} {% if step.date and step.state != "pending" %}<span class="muted">{{ step.date|date:"d/m" }}</span>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Consorcio · Administración{% endblock %}
+
+{% block content %}
+  <h1>Esperan una acción tuya ({{ pending|length }})</h1>
+  {% for item in pending %}
+    {% include "portal/administration_card.html" %}
+  {% empty %}
+    <p>No hay nada pendiente.</p>
+  {% endfor %}
+
+  <h1>El resto ({{ others|length }})</h1>
+  {% for item in others %}
+    {% include "portal/administration_card.html" %}
+  {% empty %}
+    <p>No hay otros incidentes.</p>
+  {% endfor %}
+{% endblock %}

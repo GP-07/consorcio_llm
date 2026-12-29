@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Consorcio · Unidad {{ unit }}{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f4f4f2; color: #1d1d1b; line-height: 1.5; }
+    main { max-width: 34rem; margin: 0 auto; padding: 1.5rem 1rem; }
+    a { color: inherit; }
+    h1 { font-size: 1.2rem; margin: 0.25rem 0 1rem; }
+    .card { background: #fff; border: 1px solid #dcdcd8; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+    .muted { color: #6b6b66; font-size: 0.85rem; }
+    .badge { display: inline-block; border-radius: 8px; padding: 0.2rem 0.7rem; font-size: 0.85rem; background: #ececea; }
+    .badge.your-turn { background: #fdf0d2; color: #6b4a00; font-weight: 600; }
+    .timeline { list-style: none; padding: 0; margin: 0; }
+    .timeline li { padding: 0.15rem 0; }
+    .timeline li::before { display: inline-block; width: 1.5rem; }
+    .done::before { content: "✓"; color: #2f7d32; }
+    .current { font-weight: 600; }
+    .current::before { content: "➜"; color: #1d5fa8; }
+    .pending { color: #8a8a84; }
+    .pending::before { content: "○"; }
+    .bubble { border-radius: 10px; padding: 0.5rem 0.75rem; margin: 0.4rem 0; max-width: 85%; }
+    .neighbor { background: #dfeefc; margin-left: auto; }
+    .system { background: #ececea; }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    input[type=text] { flex: 1; min-width: 0; padding: 0.5rem; border: 1px solid #c4c4be; border-radius: 8px; }
+    button { padding: 0.5rem 1rem; border: 1px solid #c4c4be; border-radius: 8px; background: #fff; cursor: pointer; }
+    .error, .errorlist { color: #a32d2d; }
+    .pending-action { border-left: 4px solid #d99a00; }
+    form.inline { display: inline-block; margin: 0 0.5rem 1rem 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    /* The decision form shows only what the chosen option needs. */
+    .decision .owner-fields, .decision .inspection-fields, .decision .ask-neighbor { display: none; }
+    .decision .field { margin-bottom: 0.75rem; }
+    .decision label { display: block; }
+    .decision:has(option[value="unit_owner"]:checked) .owner-fields { display: block; }
+    .decision:has(option[value="new_inspection"]:checked) .inspection-fields { display: block; }
+    .decision:has(option[value="new_inspection"]:checked) .ask-neighbor { display: inline-block; }
+    .decision:has(option[value="new_inspection"]:checked) .approve { display: none; }
+    input[type=datetime-local], select, textarea { padding: 0.4rem; border: 1px solid #c4c4be; border-radius: 8px; font: inherit; }
+    textarea { width: 100%; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
