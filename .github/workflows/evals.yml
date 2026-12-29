@@ -79,7 +79,11 @@ jobs:
           fetch_identity_token
           while sleep 240; do fetch_identity_token; done &
           trap 'kill $!' EXIT
-          python manage.py run_evals
+          # Both sets run even if the first one fails, and either one fails the job.
+          status=0
+          python manage.py run_evals || status=1
+          python manage.py run_visit_evals || status=1
+          exit "$status"
 
       # Also when the evals fail, to read what the model answered.
       - name: Save the answers

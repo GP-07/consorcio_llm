@@ -57,13 +57,13 @@ En la coordinación, el paso siguiente depende de cada mensaje. Se hizo como age
 
 - Investigación de un incidente con respuesta estructurada, y reglas de quién paga en el código.
 - Evals de la investigación contra el modelo real: 17 casos, 5 corridas cada uno. Última corrida local: 85 de 85.
+- Evals del agente: 11 respuestas de vecinos, 5 corridas cada una. Última corrida local: 54 de 55, sin confirmar ninguna visita que el vecino no haya aceptado.
 - Agente de coordinación, probado a mano contra el modelo real: ofreció otro turno y confirmó con el "sí" siguiente.
-- 48 tests, con un cliente falso en lugar del modelo.
-- GitHub Action que corre los tests y los evals de la investigación en cada PR, sin API key (Workload Identity Federation). Falla si se cobra sin pruebas o a quien no corresponde, o si acierta menos del 95 %.
+- 54 tests, con un cliente falso en lugar del modelo.
+- GitHub Action que corre los tests y los dos sets de evals en cada PR, sin API key (Workload Identity Federation). Falla si se cobra sin pruebas o a quien no corresponde, si se confirma una visita que no fue aceptada, o si alguno de los dos acierta menos del 95 %.
 
 ## Qué falta
 
-- Evals del agente: hay 11 respuestas de vecinos escritas como casos, todavía sin correr. Después, sumarlos a la GitHub Action.
 - Redactar la respuesta al vecino.
 - Programar la espera de la confirmación (hoy solo se registra) y definir cuánto esperar si falta menos de un día para la visita.
 - Armar el flujo completo del reclamo como una máquina de estados (Django y huey): visita del plomero, aprobación de la administración, reparación y cierre.
